@@ -1,6 +1,6 @@
 """テストの共通部品（Playwright / python）。
 リポジトリ（top・tsumiage-tower・ippun-shop…）を同じ親フォルダに並べ、127.0.0.1 の1つのサーバーで
-/top/ /tsumiage-tower/ /ippun-shop/ として配る（本番と同じ「同じオリジン」）。"""
+/choi-asobi/（＝top フォルダ） /tsumiage-tower/ /ippun-shop/ /kotoba-tsunagi/ /puchi-ikusei/ として配る（本番と同じ「同じオリジン」）。"""
 import functools
 import http.server
 import json
@@ -27,6 +27,12 @@ def check(name, ok, detail=""):
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    def translate_path(self, path):
+        # トップの リポジトリ名は choi-asobi（ローカルの フォルダ名は top）
+        if path == "/choi-asobi" or path.startswith("/choi-asobi/") or path.startswith("/choi-asobi?"):
+            path = "/top" + path[len("/choi-asobi"):]
+        return super().translate_path(path)
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")

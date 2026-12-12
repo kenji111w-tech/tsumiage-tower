@@ -125,6 +125,22 @@
     badge: function (t) {
       [1568, 2093, 2637, 3136].forEach(function (f, i) { tone(f, t + i * 0.07, 0.2, 'sine', 0.07); });
     },
+    chime: function (t, n) { // ③ 正解：キンコン（つづくほど 少し高く）
+      var b = semi(784, Math.min(n || 0, 8));
+      tone(b, t, 0.18, 'sine', 0.12); tone(b * 1.26, t + 0.12, 0.3, 'sine', 0.11);
+    },
+    choo: function (t) { tone(660, t, 0.12, 'square', 0.035); tone(554, t + 0.13, 0.2, 'square', 0.035); }, // ③ 電車：ポッポー
+    think: function (t) { tone(700, t, 0.06, 'sine', 0.06); tone(760, t + 0.18, 0.06, 'sine', 0.06); tone(820, t + 0.36, 0.06, 'sine', 0.06); },
+    lose: function (t) { [523, 466, 392, 311].forEach(function (f, i) { tone(f, t + i * 0.14, 0.22, 'triangle', 0.1); }); },
+    win: function (t) { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, t + i * 0.08, 0.22, 'triangle', 0.1); }); },
+    puni: function (t, n) { // ④ ぷにっ
+      var f = 380 + ((n || 0) % 5) * 30;
+      tone(f, t, 0.09, 'sine', 0.16, null, f * 1.9);
+    },
+    hatch: function (t) { noise(t, 0.08, 0.12, 3000, 1); [659, 784, 988, 1319].forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.2, 'triangle', 0.1); }); },
+    coin: function (t) { tone(988, t, 0.07, 'square', 0.05); tone(1319, t + 0.07, 0.18, 'square', 0.05); },
+    yum: function (t) { tone(500, t, 0.08, 'sine', 0.12, null, 700); tone(520, t + 0.14, 0.08, 'sine', 0.12, null, 760); },
+    snore: function (t) { tone(180, t, 0.5, 'sine', 0.07, null, 140); },
     stamp: function (t) {
       tone(220, t, 0.12, 'sine', 0.25, null, 110);
       tone(1568, t + 0.1, 0.25, 'sine', 0.06);

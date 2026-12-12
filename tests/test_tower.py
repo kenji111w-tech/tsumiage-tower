@@ -127,7 +127,7 @@ def test_first_play(browser, base):
     check("スタンプカード", pg.locator("#stampcard .cal-cell.stamped").count() == 1)
     pg.click("#stampcard [data-close]")
     # トップでも同じ記録
-    pg.goto(base + "top/")
+    pg.goto(base + "choi-asobi/")
     card = pg.inner_text('a[data-game="tower"]')
     check("トップに①のベスト・前回・バッジ", "ベスト 13だん" in card and "前回 13だん" in card and "バッジ 3/8" in card, card)
     check("トップのスタンプ（今月1日）", pg.inner_text("#stamp-mini") == "1日")
@@ -292,7 +292,7 @@ def test_settings_pwa(browser, base):
     drop(pg, 0)
     check("振動できない端末（iPhone など）でも エラーなし", st(pg)["floors"] == 1)
     pwa_checks(pg, R)
-    check("トップへの リンク（../top/）", pg.get_attribute("#home-link", "href") == "../top/")
+    check("トップへの リンク（../choi-asobi/）", pg.get_attribute("#home-link", "href") == "../choi-asobi/")
     ctx.close()
 
 
