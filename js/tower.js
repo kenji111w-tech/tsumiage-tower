@@ -18,6 +18,7 @@
     WOBBLE_FROM: 20,     // 20だんから 往復の速さが ときどき かわる
     WOBBLE_CHANCE: 0.4,  // はしで 折り返すとき かわる 確率
     WOBBLE_MIN: 0.7, WOBBLE_MAX: 1.45,
+    TAP_GUARD_MS: 120,   // つづけて 120ミリ秒 以内の タップは むし
     METERS_PER_FLOOR: 3, // 1だん＝3m
     SKY: [               // 背景：だん数 → 空の色（上・下）
       { f: 0, top: [96, 170, 238], bot: [206, 234, 255] },    // 空
@@ -132,8 +133,12 @@
   }
 
   /* ---------- タップで 落とす ---------- */
-  function drop() {
+  var lastDrop = 0;
+  function drop(force) {
     if (!S || S.over || !S.alive) return;
+    var now = performance.now();
+    if (!force && now - lastDrop < C.TAP_GUARD_MS) return; // 2度おし（ダブルタップ）で 落とさない
+    lastDrop = now;
     $('#hint').hidden = true;
     var top = S.blocks[S.blocks.length - 1], m = S.mover;
     var dx = m.x - top.x;
@@ -571,7 +576,7 @@
       if (!S || S.over) return;
       var top = S.blocks[S.blocks.length - 1];
       S.mover.x = top.x + dx;
-      drop();
+      drop(true);
     },
     speedFor: speedFor,
     compare: compare,

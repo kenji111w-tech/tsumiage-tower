@@ -196,6 +196,9 @@ def test_input(browser, base):
     f1 = st(pg)["floors"] + (1 if st(pg)["over"] else 0)
     check("画面タップで 落ちる", f1 == 1, st(pg))
     if not st(pg)["over"]:
+        pg.tap("#cv", position={"x": 200, "y": 500})
+        check("すぐの 2度おしは むし（ダブルタップ対策）", st(pg)["floors"] == 1)
+        pg.wait_for_timeout(150)
         pg.keyboard.press("Space")
         pg.wait_for_timeout(50)
         s = st(pg)
