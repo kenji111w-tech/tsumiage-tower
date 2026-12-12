@@ -297,11 +297,53 @@ def test_settings_pwa(browser, base):
     ctx.close()
 
 
+def test_thin_quit_guard(browser, base):
+    print("[7] 細い ブロック・くずれた後の やめる・結果の 直後の 連打")
+    ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
+    pg.goto(base + R)
+    pg.click("#start")
+    C = pg.evaluate("__tower.C")
+    drop(pg, C["BASE_W"] - 3)      # 幅 3 だけ のこる
+    s = st(pg)
+    check("幅 3 の ブロック", abs(s["topW"] - 3) < 1e-6 and not s["over"], s)
+    drop(pg, 3.5)                   # ずれ 3.5（許容 4 いない）だが 重なっていない
+    s = st(pg)
+    check("細い ブロック：重なって いなければ パーフェクトに ならず おしまい", s["over"] and s["perfects"] == 0, s)
+    ctx.close()
+    ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
+    pg.goto(base + R)
+    pg.click("#start")
+    drop(pg, C["BASE_W"] - 0.5)     # 重なり 0.5（見えない ほど せまい）
+    check("見えない ほど せまい 重なりは おしまい", st(pg)["over"])
+    ctx.close()
+    ctx, pg = new_page(browser, base, storage=json.dumps(QUIET))
+    pg.goto(base + R)
+    pg.click("#start")
+    for _ in range(3):
+        drop(pg, 0)
+    drop(pg, 999)
+    pg.click("#quit")              # くずれる 演出中に やめる
+    pg.wait_for_timeout(1500)
+    d = stored(pg)["games"]["tower"]["modes"]["normal"]
+    check("くずれた後に やめても 記録・スタンプは のこる（1回だけ）", d["plays"] == 1 and d["best"] == 3 and pg.is_visible("#scr-ready")
+          and "tower" in stored(pg)["stamps"][pg.evaluate("HM.today()")], d)
+    # 結果の 直後の タップは むし
+    pg.click("#start")
+    drop(pg, 0); drop(pg, 999)
+    pg.wait_for_selector("#scr-result:not([hidden])", timeout=6000)
+    pg.evaluate("document.querySelector('#again').click()")
+    check("結果が 出た 直後の タップでは もう一回 しない（連打よけ）", pg.is_visible("#scr-result"))
+    pg.wait_for_timeout(550)
+    pg.click("#again")
+    check("すこし たてば もう一回 できる", pg.is_visible("#scr-play"))
+    ctx.close()
+
+
 def main():
     srv, base = start_server()
     t0 = time.time()
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
-    tests = [test_first_play, test_wobble_and_sky, test_input, test_broken_storage, test_widths, test_settings_pwa]
+    tests = [test_first_play, test_wobble_and_sky, test_input, test_broken_storage, test_widths, test_settings_pwa, test_thin_quit_guard]
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for t in tests:

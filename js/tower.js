@@ -411,6 +411,7 @@
     if ((e.code === 'Space' || e.key === 'Enter') && S && S.alive && !$('#scr-play').hidden) { e.preventDefault(); drop(); }
   });
   $('#quit').addEventListener('click', function () {
+    if (S && S.over && S.alive) { finish(true); } // くずれた あとに やめた：記録・スタンプは のこす
     if (S) S.alive = false;
     cancelAnimationFrame(raf);
     HM.sound.bgmStop();
@@ -476,13 +477,15 @@
     return out;
   }
 
-  function finish() {
+  function finish(silent) {
+    if (S.recorded) return;
+    S.recorded = true;
     S.alive = false;
     cancelAnimationFrame(raf);
     var f = floors(), cmpH = compare(f);
     var blocks = S.blocks.slice();
     var rec = { score: f, combo: S.maxCombo, perfect: S.perfects, m: cmpH.m };
-    HM.sound.play('end');
+    if (silent !== true) HM.sound.play('end');
     var heightLine = cmpH.passed ? cmpH.passed.e + ' ' + msLabel(cmpH.passed) + ' こえ！' : '';
     var nextLine = cmpH.next ? 'つぎは ' + msLabel(cmpH.next) + '：あと ' + (cmpH.next.m - cmpH.m + 1) + 'm' : 'いちばん 高い たてものも こえた！';
     var extra = '<div class="panel tower-whole"><h3>できた タワー</h3><div class="whole-box"><img id="whole-img" alt="できた タワーの 全体図"></div>' +
@@ -493,7 +496,7 @@
     if (f >= C.SPACE_FLOOR) share.push('🚀 うちゅうまで とどいた');
     if (S.maxCombo >= 2) share.push('★ パーフェクト ' + S.maxCombo + 'れんぞく');
     G.finish({
-      rec: rec,
+      rec: rec, silent: silent === true,
       subHTML: '<div class="sub-m">' + cmpH.m + 'm</div>',
       extraHTML: extra,
       stats: [[S.perfects + '<small>回</small>', 'パーフェクト', 'res-perfect'], [S.maxCombo + '<small>れん</small>', '★れんぞく', 'res-combo'], [speedLabel(f), 'さいごの 速さ', 'res-speed']],
