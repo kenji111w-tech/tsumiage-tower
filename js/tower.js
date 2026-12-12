@@ -9,7 +9,8 @@
     WORLD_W: 360,        // 横の基準の幅
     BLOCK_H: 26,         // ブロックの高さ
     BASE_W: 200,         // 土台・最初のブロックの幅
-    PERFECT_PX: 4,       // パーフェクトと みなす ずれ（基準の幅で ±4）
+    PERFECT_PX: 4,       // パーフェクトと みなす ずれ（基準の幅で ±4。ただし 下の ブロックと 重なって いるときだけ）
+    MIN_W: 1,            // 重なりが これより せまいと 見えないので おしまい
     RECOVER_EVERY: 3,    // パーフェクトが 3回つづくごとに
     RECOVER_W: 14,       // 幅が これだけ もどる（土台の幅まで）
     SPEED0: 150,         // 1だん目の 速さ（単位/秒）
@@ -143,7 +144,7 @@
     var top = S.blocks[S.blocks.length - 1], m = S.mover;
     var dx = m.x - top.x;
     var level = S.blocks.length;
-    if (Math.abs(dx) <= C.PERFECT_PX) {
+    if (Math.abs(dx) <= C.PERFECT_PX && Math.abs(dx) < top.w) { // 細い ブロックでは 重なって いないのに パーフェクトに ならないように
       // パーフェクト
       S.combo++; S.perfects++;
       S.maxCombo = Math.max(S.maxCombo, S.combo);
@@ -163,7 +164,7 @@
     } else {
       var overlap = top.w - Math.abs(dx);
       S.combo = 0;
-      if (overlap <= 0) { // 重ならない → おしまい
+      if (overlap < C.MIN_W) { // 重ならない（見えないほど せまい）→ おしまい
         S.debris.push({ x: m.x, y: level * C.BLOCK_H, w: m.w, vy: 0, vx: m.dir * 30, rot: 0, vr: m.dir * 1.6, hue: hueOf(level) });
         gameOver();
         return;
