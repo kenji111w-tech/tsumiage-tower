@@ -24,6 +24,7 @@ def drop(pg, dx):
 
 def wait_result(pg):
     pg.wait_for_selector("#scr-result:not([hidden])", timeout=6000)
+    pg.wait_for_timeout(550)  # 結果が出た直後の タップは むし（連打よけ）
 
 
 def test_first_play(browser, base):
