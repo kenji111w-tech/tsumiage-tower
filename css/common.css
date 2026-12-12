@@ -28,6 +28,8 @@ body {
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+  word-break: keep-all;        /* 分かち書きの すきまで 折り返す */
+  overflow-wrap: anywhere;
 }
 button, a.btn { font-family: inherit; }
 .wrap {
