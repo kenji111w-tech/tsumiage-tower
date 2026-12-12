@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>① 積み上げタワー — ちょいあそび</title>
+<meta name="description" content="うごく ブロックを タップで とめて、どこまで 高く つめるか">
+<meta name="theme-color" content="#26315a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="積み上げタワー">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/tower.css">
+</head>
+<body>
+<section class="screen wrap" id="scr-ready"></section>
+
+<section class="screen tower-play" id="scr-play" hidden>
+  <canvas id="cv" aria-label="タワーの画面。どこを タップしても ブロックが とまります"></canvas>
+  <div class="t-hud">
+    <button class="iconbtn" id="quit" aria-label="やめる">やめる</button>
+    <div class="t-score"><b id="floors">0</b><span>だん</span><small id="meters">0m</small></div>
+    <div class="t-side"><span id="t-best"></span><span id="t-combo"></span></div>
+  </div>
+  <div class="t-banner" id="banner" aria-live="polite"></div>
+  <p class="t-hint" id="hint">どこでも タップで とめる</p>
+</section>
+
+<section class="screen wrap" id="scr-result" hidden></section>
+
+<div id="modals"></div>
+
+<script>window.HM_HERE = { repo: 'tsumiage-tower', depth: 0 };</script>
+<script src="js/core.js"></script>
+<script src="js/games.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/tower.js"></script>
+</body>
+</html>
