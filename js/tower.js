@@ -1,4 +1,4 @@
-/* ① 積み上げタワー
+/* タワースタック（積み上げタワー）
  * 世界の座標は 横 360 を基準にした単位（画面の幅に合わせて拡大縮小）。y は地面から上向き。 */
 (function () {
   'use strict';
@@ -21,30 +21,52 @@
     WOBBLE_MIN: 0.7, WOBBLE_MAX: 1.45,
     TAP_GUARD_MS: 120,   // つづけて 120ミリ秒 以内の タップは むし
     METERS_PER_FLOOR: 3, // 1だん＝3m
-    SKY: [               // 背景：だん数 → 空の色（上・下）
-      { f: 0, top: [96, 170, 238], bot: [206, 234, 255] },    // 空
-      { f: 14, top: [86, 160, 236], bot: [190, 226, 255] },   // 空（すこし こく）
-      { f: 30, top: [238, 120, 92], bot: [255, 206, 136] },   // 夕焼け
-      { f: 55, top: [26, 34, 82], bot: [80, 64, 124] },       // 夜
-      { f: 80, top: [4, 4, 16], bot: [22, 18, 58] }           // 宇宙
+    SKY: [               // 背景：段数 → 空の色（上・下）。黄昏→夜→成層圏→宇宙
+      { f: 0, top: [32, 52, 78], bot: [196, 128, 102] },      // 黄昏
+      { f: 14, top: [26, 40, 70], bot: [120, 88, 110] },
+      { f: 30, top: [14, 22, 46], bot: [44, 50, 86] },        // 夜
+      { f: 55, top: [6, 10, 24], bot: [20, 26, 52] },         // 成層圏
+      { f: 80, top: [2, 2, 8], bot: [10, 10, 26] }            // 宇宙
     ],
+    DEPTH_X: 12, DEPTH_Y: 9, // 立体の 奥行き（上面・側面）
     SPACE_FLOOR: 80,
     MILESTONES: [        // 高さの たとえ（m）。名前は 高さの くらべっこ だけに使う
-      { m: 8, name: '2かいだての いえ', e: '🏠' },
-      { m: 30, name: '10かいだての ビル', e: '🏢' },
-      { m: 49, name: '奈良の大仏殿', e: '🏛️' },
-      { m: 93, name: '自由の女神', e: '🗽' },
-      { m: 139, name: 'クフ王の ピラミッド', e: '🔺' },
-      { m: 300, name: 'あべのハルカス', e: '🏙️' },
-      { m: 333, name: '東京タワー', e: '🗼' },
-      { m: 634, name: '東京スカイツリー', e: '🌟' }
+      { m: 8, name: '2階建ての家', e: '▲' },
+      { m: 30, name: '10階建てのビル', e: '▲' },
+      { m: 49, name: '奈良の大仏殿', e: '▲' },
+      { m: 93, name: '自由の女神', e: '▲' },
+      { m: 139, name: 'クフ王のピラミッド', e: '▲' },
+      { m: 300, name: 'あべのハルカス', e: '▲' },
+      { m: 333, name: '東京タワー', e: '▲' },
+      { m: 634, name: '東京スカイツリー', e: '▲' }
     ]
   };
 
+  /* ハード：速く・判定がきびしく・幅の回復が遅い */
+  var HARD = { PERFECT_PX: 2.5, SPEED0: 210, SPEED_ADD: 8, SPEED_MAX: 540, WOBBLE_FROM: 6, RECOVER_EVERY: 4, RECOVER_W: 10 };
+  var P = C; // いまのモードの数字
+  function curMode() { var m = HM.store.getExtra('tower', 'mode', 'normal'); return m === 'hard' ? 'hard' : 'normal'; }
+  function setParams() { P = curMode() === 'hard' ? Object.assign({}, C, HARD) : C; }
+  setParams();
+  var GRADES = [['S', 70], ['A', 45], ['B', 28], ['C', 14], ['D', 0]];
+  function gradeOf(f, mode) {
+    var k = mode === 'hard' ? 0.6 : 1;
+    for (var i = 0; i < GRADES.length; i++) if (f >= Math.round(GRADES[i][1] * k)) return GRADES[i][0];
+    return 'D';
+  }
+
   var G = HM.shell({
-    id: 'tower', no: '①', title: '積み上げタワー', unit: 'だん',
-    catch: 'タップで とめて、ぴったり つもう',
+    id: 'tower', tag: 'TOWER STACK', title: 'タワースタック', unit: '段',
+    modes: [{ id: 'normal', label: 'ノーマル' }, { id: 'hard', label: 'ハード' }],
+    mode: curMode,
+    catch: 'タイミングを見切り、ずれなく積み上げる',
     hero: heroSVG(),
+    readyExtra: '<div class="seg" id="mode-seg" role="group" aria-label="モード"><button class="seg-btn" data-mode="normal">ノーマル<small>標準</small></button><button class="seg-btn" data-mode="hard">ハード<small>高速・判定±2.5</small></button></div>',
+    onPaintReady: function () {
+      var m = curMode();
+      document.querySelectorAll('#mode-seg .seg-btn').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === m ? 'true' : 'false'); });
+    },
+    recordsExtra: recordsExtra,
     tutorial: tutorial,
     onTutorialStop: function () { },
     onStart: start,
@@ -53,27 +75,55 @@
         case 't10': return rec.score >= 10;
         case 't30': return rec.score >= 30;
         case 't50': return rec.score >= 50;
+        case 't100': return rec.score >= 100;
+        case 'p20': return rec.combo >= 20;
+        case 'rate80': return rec.score >= 30 && rec.rate >= 80;
+        case 'hard30': return rec.mode === 'hard' && rec.score >= 30;
         case 'p5': return rec.combo >= 5;
         case 'p10': return rec.combo >= 10;
         case 'space': return rec.score >= C.SPACE_FLOOR;
         case 'tokyo': return rec.score * C.METERS_PER_FLOOR > 333;
-        case 'plays10': return plays >= 10;
+        case 'plays10': return HM.store.totalPlays('tower') >= 10;
       }
       return false;
     }
   });
-  HM.sound.setBgm({ bpm: 96, vol: 0.02, chords: [[261.63, 329.63, 392.0], [293.66, 349.23, 440.0], [246.94, 329.63, 392.0], [261.63, 329.63, 440.0]], pattern: [0, 2, 1, 2, 0, 2, 1, 2] });
+  HM.sound.setBgm({ bpm: 92, vol: 0.018, chords: [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66], [164.81, 207.65, 246.94]], pattern: [0, 2, 1, 2, 0, 2, 1, 2] });
+  document.querySelectorAll('#mode-seg .seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () { HM.sound.play('tap'); HM.store.setExtra('tower', 'mode', b.getAttribute('data-mode')); setParams(); G.paintReady(); });
+  });
+
+  function recordsExtra() {
+    var st = function (k) { return HM.store.stat('tower', k); };
+    var fl = st('floors'), pf = st('perfects');
+    var row = function (a, b, u) { return '<tr><th>' + a + '</th><td>' + b + (u ? '<small>' + u + '</small>' : '') + '</td></tr>'; };
+    return '<div class="panel" id="tower-stats"><h3>通算の統計</h3><table class="stat-table">' +
+      row('通算プレイ', HM.store.totalPlays('tower'), '回') +
+      row('通算で積んだ段数', fl.toLocaleString('ja-JP'), '段') +
+      row('通算パーフェクト', pf.toLocaleString('ja-JP'), '回') +
+      row('通算パーフェクト率', fl ? (Math.round(pf / fl * 1000) / 10) : '—', fl ? '%' : '') +
+      row('最高連続パーフェクト', st('maxCombo'), '連') +
+      row('最高パーフェクト率（20段以上）', st('bestRate') ? st('bestRate') : '—', st('bestRate') ? '%' : '') +
+      row('最高ランク', ['—', 'D', 'C', 'B', 'A', 'S'][st('bestGrade')] || '—', '') +
+      '</table></div>';
+  }
 
   function heroSVG() {
-    var s = '<svg viewBox="0 0 300 170" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a6a"/><stop offset=".55" stop-color="#f08a60"/><stop offset="1" stop-color="#ffd59a"/></linearGradient></defs>' +
-      '<rect width="300" height="170" rx="14" fill="url(#hs)"/>';
-    var w = [120, 112, 112, 104, 98, 98, 90, 84];
+    var s = '<svg viewBox="0 0 300 170" aria-hidden="true"><defs><linearGradient id="hs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070c"/><stop offset=".6" stop-color="#1a2740"/><stop offset="1" stop-color="#6b4f5e"/></linearGradient></defs>' +
+      '<rect width="300" height="170" fill="url(#hs)"/>';
+    var r = HM.rng(3);
+    for (var k = 0; k < 40; k++) s += '<rect x="' + (r() * 300).toFixed(1) + '" y="' + (r() * 90).toFixed(1) + '" width="1.4" height="1.4" fill="#fff" opacity="' + (0.3 + r() * 0.6).toFixed(2) + '"/>';
+    s += '<path d="M0 150h22v-18h14v18h10v-30h16v30h200v-24h12v24h26v20H0z" fill="#0a0d12"/>';
+    var w = [110, 104, 104, 98, 92, 92, 86, 80, 76];
     for (var i = 0; i < w.length; i++) {
-      var y = 150 - (i + 1) * 15, x = 150 - w[i] / 2 + (i % 3 - 1) * 2;
-      s += '<rect x="' + x + '" y="' + y + '" width="' + w[i] + '" height="15" rx="3" fill="hsl(' + (200 + i * 12) + ',70%,62%)" stroke="#1a1a2a" stroke-width="2"/>';
+      var y = 150 - (i + 1) * 13, x = 145 - w[i] / 2 + (i % 3 - 1) * 2, hue = 178 + i * 4;
+      s += '<path d="M' + x + ' ' + y + 'l8 -6h' + w[i] + 'l-8 6z" fill="hsl(' + hue + ',55%,68%)"/>' +
+        '<path d="M' + (x + w[i]) + ' ' + y + 'l8 -6v13l-8 6z" fill="hsl(' + hue + ',45%,32%)"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w[i] + '" height="13" fill="hsl(' + hue + ',50%,48%)"/>';
     }
-    s += '<rect x="196" y="18" width="84" height="15" rx="3" fill="#ffe08a" stroke="#1a1a2a" stroke-width="2"/><path d="M188 25l-10-6v12z" fill="#fff"/>' +
-      '<rect x="0" y="150" width="300" height="20" fill="#3a7d44"/><text x="18" y="30" font-size="16" font-weight="800" fill="#fff">★ パーフェクト！</text></svg>';
+    s += '<path d="M200 22l8 -6h76l-8 6z" fill="#f2c14e"/><rect x="200" y="22" width="76" height="13" fill="#c99a2e"/>' +
+      '<text x="16" y="30" font-size="13" font-weight="800" fill="#3ad6c5" letter-spacing="2" font-family="sans-serif">PERFECT ×9</text>' +
+      '<line x1="0" y1="56" x2="300" y2="56" stroke="#fff" stroke-width="1" stroke-dasharray="6 5" opacity=".6"/><text x="16" y="52" font-size="10" fill="#fff" opacity=".8" font-family="sans-serif">BEST 42</text></svg>';
     return s;
   }
 
@@ -83,8 +133,8 @@
   var raf = 0, lastT = 0, scale = 1, viewH = 600, dpr = 1;
   var bestAtStart = 0;
 
-  function hueOf(i) { return (205 + i * 9) % 360; }
-  function speedFor(floor) { return Math.min(C.SPEED_MAX, C.SPEED0 + C.SPEED_ADD * floor); }
+  function hueOf(i) { return 202 + 30 * Math.sin(i / 9 - 1.2); } // 青緑〜藍を ゆっくり 往復
+  function speedFor(floor) { return Math.min(P.SPEED_MAX, P.SPEED0 + P.SPEED_ADD * floor); }
 
   function newMover() {
     var top = S.blocks[S.blocks.length - 1];
@@ -97,8 +147,10 @@
   }
 
   function start() {
-    bestAtStart = HM.store.modeStats('tower', 'normal').best || 0;
-    S = {
+    setParams();
+    var mode = curMode();
+    bestAtStart = HM.store.modeStats('tower', mode).best || 0;
+    S = { mode: mode,
       blocks: [{ x: (C.WORLD_W - C.BASE_W) / 2, w: C.BASE_W, perfect: false }], // [0]=土台
       debris: [], fx: [], cam: 0, combo: 0, maxCombo: 0, perfects: 0, over: false, overT: 0,
       passedBest: false, milestone: -1, lastMs: null, t: 0, alive: true
@@ -121,8 +173,9 @@
     var f = floors();
     $('#floors').textContent = f;
     $('#meters').textContent = (f * C.METERS_PER_FLOOR) + 'm';
-    $('#t-best').textContent = bestAtStart ? 'ベスト ' + bestAtStart + 'だん' : '';
-    $('#t-combo').textContent = S.combo >= 2 ? '★×' + S.combo : '';
+    $('#t-best').textContent = (S.mode === 'hard' ? 'HARD・' : '') + (bestAtStart ? 'ベスト ' + bestAtStart + '段' : '');
+    $('#t-combo').textContent = S.combo >= 2 ? 'PERFECT ×' + S.combo : '';
+    $('#t-rate').textContent = f ? '精度 ' + Math.round(S.perfects / f * 100) + '%' : '';
   }
 
   function banner(text, cls) {
@@ -144,14 +197,14 @@
     var top = S.blocks[S.blocks.length - 1], m = S.mover;
     var dx = m.x - top.x;
     var level = S.blocks.length;
-    if (Math.abs(dx) <= C.PERFECT_PX && Math.abs(dx) < top.w) { // 細い ブロックでは 重なって いないのに パーフェクトに ならないように
+    if (Math.abs(dx) <= P.PERFECT_PX && Math.abs(dx) < top.w) { // 細い ブロックでは 重なって いないのに パーフェクトに ならないように
       // パーフェクト
       S.combo++; S.perfects++;
       S.maxCombo = Math.max(S.maxCombo, S.combo);
       var nb = { x: top.x, w: top.w, perfect: true };
       var grew = false;
-      if (S.combo % C.RECOVER_EVERY === 0 && nb.w < C.BASE_W) {
-        var add = Math.min(C.RECOVER_W, C.BASE_W - nb.w);
+      if (S.combo % P.RECOVER_EVERY === 0 && nb.w < C.BASE_W) {
+        var add = Math.min(P.RECOVER_W, C.BASE_W - nb.w);
         nb.x -= add / 2; nb.w += add; grew = true;
       }
       S.blocks.push(nb);
@@ -160,7 +213,7 @@
       HM.vibrate(15);
       S.fx.push({ kind: 'ring', level: level, x: nb.x, w: nb.w, t: 0 });
       S.fx = S.fx.filter(function (x) { return x.kind !== 'text'; });
-      S.fx.push({ kind: 'text', level: level, text: grew ? 'はばが もどった！' : (S.combo >= 2 ? 'パーフェクト！×' + S.combo : 'パーフェクト！'), t: 0, big: true });
+      S.fx.push({ kind: 'text', level: level, text: grew ? '幅が回復' : (S.combo >= 2 ? 'PERFECT ×' + S.combo : 'PERFECT'), t: 0, big: true });
     } else {
       var overlap = top.w - Math.abs(dx);
       S.combo = 0;
@@ -188,16 +241,16 @@
     for (var i = C.MILESTONES.length - 1; i >= 0; i--) {
       if (meters > C.MILESTONES[i].m && i > S.milestone) {
         S.milestone = i;
-        banner(C.MILESTONES[i].e + ' ' + msLabel(C.MILESTONES[i]) + ' こえ！', 'ms');
+        banner(msLabel(C.MILESTONES[i]) + ' 超え', 'ms');
         HM.sound.play('milestone');
         break;
       }
     }
-    if (f === C.SPACE_FLOOR) { banner('🚀 うちゅうに とどいた！', 'ms'); HM.sound.play('milestone'); }
+    if (f === C.SPACE_FLOOR) { banner('成層圏の先へ到達', 'ms'); HM.sound.play('milestone'); }
     // ベストの線を こえた
     if (!S.passedBest && bestAtStart > 0 && f > bestAtStart) {
       S.passedBest = true;
-      banner('さいこう きろく こえ！', 'best');
+      banner('自己ベスト超え', 'best');
       HM.sound.play('best');
       HM.vibrate([20, 30, 20]);
     }
@@ -231,7 +284,7 @@
       if ((m.x > maxX && m.dir > 0) || (m.x < minX && m.dir < 0)) {
         m.dir *= -1;
         m.x = Math.max(minX, Math.min(maxX, m.x));
-        if (floors() >= C.WOBBLE_FROM && Math.random() < C.WOBBLE_CHANCE) {
+        if (floors() >= P.WOBBLE_FROM && Math.random() < C.WOBBLE_CHANCE) {
           m.mul = C.WOBBLE_MIN + Math.random() * (C.WOBBLE_MAX - C.WOBBLE_MIN);
         }
       }
@@ -273,24 +326,31 @@
   function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
   function sy(y) { return viewH - (y - S.cam); } // 世界 y → 画面 y（単位）
 
-  function drawBlock(c, x, y, w, i, perfect, cvd) {
-    var hue = hueOf(i), h = C.BLOCK_H;
-    c.fillStyle = 'hsl(' + hue + ',68%,60%)';
+  function drawBlock(c, x, y, w, i, perfect, cvd, gold) {
+    var hue = hueOf(i), h = C.BLOCK_H, dx = C.DEPTH_X, dy = C.DEPTH_Y;
+    var sat = gold ? 70 : 48;
+    if (gold) hue = 42;
+    // 上面
+    c.fillStyle = 'hsl(' + hue + ',' + sat + '%,' + (gold ? 66 : 70) + '%)';
+    c.beginPath(); c.moveTo(x, y - h); c.lineTo(x + dx, y - h - dy); c.lineTo(x + w + dx, y - h - dy); c.lineTo(x + w, y - h); c.closePath(); c.fill();
+    // 側面
+    c.fillStyle = 'hsl(' + hue + ',' + sat + '%,' + (gold ? 34 : 28) + '%)';
+    c.beginPath(); c.moveTo(x + w, y - h); c.lineTo(x + w + dx, y - h - dy); c.lineTo(x + w + dx, y - dy); c.lineTo(x + w, y); c.closePath(); c.fill();
+    // 正面
+    var g = c.createLinearGradient(0, y - h, 0, y);
+    g.addColorStop(0, 'hsl(' + hue + ',' + sat + '%,' + (gold ? 56 : 52) + '%)');
+    g.addColorStop(1, 'hsl(' + hue + ',' + sat + '%,' + (gold ? 44 : 40) + '%)');
+    c.fillStyle = g;
     c.fillRect(x, y - h, w, h);
-    c.fillStyle = 'hsl(' + hue + ',75%,72%)';
-    c.fillRect(x, y - h, w, 5);
-    c.fillStyle = 'hsl(' + hue + ',55%,45%)';
-    c.fillRect(x, y - 4, w, 4);
-    c.strokeStyle = 'rgba(20,20,40,.85)';
-    c.lineWidth = 1.5;
-    c.strokeRect(x + 0.75, y - h + 0.75, w - 1.5, h - 1.5);
+    c.fillStyle = 'rgba(255,255,255,.18)';
+    c.fillRect(x, y - h, w, 1.5);
     if (perfect && w > 16) { // パーフェクトの しるし（色に たよらない）
-      c.fillStyle = 'rgba(255,255,255,.95)';
-      c.font = '900 14px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('★', x + w / 2, y - h / 2 + 1);
+      c.fillStyle = 'rgba(255,255,255,.9)';
+      var cx = x + w / 2, cy = y - h / 2;
+      c.beginPath(); c.moveTo(cx, cy - 5); c.lineTo(cx + 5, cy); c.lineTo(cx, cy + 5); c.lineTo(cx - 5, cy); c.closePath(); c.fill();
     }
     if (cvd && i % 5 === 0 && i > 0 && w > 26) {
-      c.fillStyle = '#111'; c.font = '800 12px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillStyle = '#fff'; c.font = '800 12px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
       c.fillText(String(i), x + 4, y - h / 2 + 1);
     }
   }
@@ -302,7 +362,7 @@
     g.addColorStop(1, rgb(bot.bot));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // 星（夜から）
-    var starA = Math.max(0, Math.min(1, (camFloor - 42) / 30));
+    var starA = Math.max(0, Math.min(1, (camFloor - 10) / 40));
     if (starA > 0) {
       var r = HM.rng(starSeed || 7);
       c.fillStyle = 'rgba(255,250,220,' + starA.toFixed(2) + ')';
@@ -319,38 +379,38 @@
     var camFloor = S.cam / C.BLOCK_H;
     drawSky(c, W, H, camFloor, H / C.BLOCK_H, 11);
     // 雲（空のあいだ）
-    if (camFloor < 40) {
-      c.fillStyle = 'rgba(255,255,255,' + (0.7 * Math.max(0, 1 - camFloor / 40)).toFixed(2) + ')';
-      [[40, 260], [250, 520], [120, 820], [290, 1150]].forEach(function (p) {
+    if (camFloor < 40) { // 薄い 雲の すじ
+      c.fillStyle = 'rgba(255,220,210,' + (0.12 * Math.max(0, 1 - camFloor / 40)).toFixed(2) + ')';
+      [[20, 300, 140], [200, 560, 180], [60, 880, 120], [230, 1200, 150]].forEach(function (p) {
         var y = sy(p[1]);
         if (y < -30 || y > H + 30) return;
-        c.beginPath();
-        c.ellipse(p[0], y, 34, 12, 0, 0, Math.PI * 2);
-        c.ellipse(p[0] + 22, y - 8, 22, 12, 0, 0, Math.PI * 2);
-        c.fill();
+        c.fillRect(p[0], y, p[2], 3); c.fillRect(p[0] + 30, y + 7, p[2] * 0.6, 2);
       });
     }
     // 地面
     var gy = sy(0);
     if (gy < H + 5) {
-      c.fillStyle = '#3a7d44'; c.fillRect(0, gy, W, H - gy + 5);
-      c.fillStyle = '#6c8fb0';
-      [[10, 46, 50], [64, 30, 30], [270, 52, 34], [310, 40, 44]].forEach(function (b) { c.fillRect(b[0], gy - b[2], b[1], b[2]); });
+      c.fillStyle = '#0a0d12';
+      [[0, 30, 70], [34, 22, 44], [60, 36, 96], [100, 18, 30], [250, 26, 60], [280, 40, 110], [324, 36, 52]].forEach(function (b) { c.fillRect(b[0], gy - b[2], b[1], b[2]); });
+      c.fillStyle = 'rgba(242,193,78,.55)';
+      [[66, 20], [66, 40], [84, 60], [288, 30], [300, 70], [288, 90], [6, 50]].forEach(function (p) { c.fillRect(p[0], gy - p[1], 3, 3); });
+      c.fillStyle = '#06080b'; c.fillRect(0, gy, W, H - gy + 5);
+      c.fillStyle = 'rgba(58,214,197,.35)'; c.fillRect(0, gy, W, 1.5);
     }
     // ベストの線
     if (bestAtStart > 0) {
       var by = sy((bestAtStart + 1) * C.BLOCK_H);
       if (by > -20 && by < H + 20) {
         c.save();
-        c.strokeStyle = S.passedBest ? '#ffd23f' : '#fff';
+        c.strokeStyle = S.passedBest ? '#f2c14e' : 'rgba(255,255,255,.7)';
         c.lineWidth = 2; c.setLineDash([8, 6]);
         c.beginPath(); c.moveTo(0, by); c.lineTo(W, by); c.stroke();
         c.setLineDash([]);
-        var label = 'さいこう ' + bestAtStart + 'だん';
+        var label = 'BEST ' + bestAtStart;
         c.font = '800 13px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'bottom';
         var tw = c.measureText(label).width;
-        c.fillStyle = 'rgba(20,20,40,.75)'; c.fillRect(6, by - 20, tw + 10, 18);
-        c.fillStyle = S.passedBest ? '#ffd23f' : '#fff'; c.fillText(label, 11, by - 4);
+        c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(6, by - 20, tw + 10, 18);
+        c.fillStyle = S.passedBest ? '#f2c14e' : '#fff'; c.fillText(label, 11, by - 4);
         c.restore();
       }
     }
@@ -361,23 +421,23 @@
       var b = S.blocks[i];
       var y = sy(i * C.BLOCK_H);
       if (y - C.BLOCK_H > H) continue;
-      if (i === 0) { c.fillStyle = '#5b4636'; c.fillRect(b.x, y - C.BLOCK_H, b.w, C.BLOCK_H); c.strokeStyle = '#2b1d14'; c.strokeRect(b.x, y - C.BLOCK_H, b.w, C.BLOCK_H); continue; }
+      if (i === 0) { drawBase(c, b, y); continue; }
       drawBlock(c, b.x, y, b.w, i, b.perfect, cvd);
     }
     // うごく ブロック
     if (!S.over) {
       var m = S.mover, lv = S.blocks.length;
-      drawBlock(c, m.x, sy(lv * C.BLOCK_H), m.w, lv, false, cvd);
+      drawBlock(c, m.x, sy(lv * C.BLOCK_H), m.w, lv, false, cvd, true);
     }
     // かけら
     S.debris.forEach(function (d) {
       c.save();
       c.translate(d.x + d.w / 2, sy(d.y) - C.BLOCK_H / 2);
       c.rotate(d.rot);
-      c.fillStyle = 'hsl(' + d.hue + ',60%,55%)';
+      c.fillStyle = 'hsl(' + d.hue + ',45%,45%)';
       c.fillRect(-d.w / 2, -C.BLOCK_H / 2, d.w, C.BLOCK_H);
-      c.strokeStyle = 'rgba(20,20,40,.8)'; c.lineWidth = 1.5;
-      c.strokeRect(-d.w / 2, -C.BLOCK_H / 2, d.w, C.BLOCK_H);
+      c.fillStyle = 'rgba(255,255,255,.25)';
+      c.fillRect(-d.w / 2, -C.BLOCK_H / 2, d.w, 2);
       c.restore();
     });
     // こうか
@@ -386,19 +446,28 @@
       if (f.kind === 'ring') {
         var p = f.t / 0.5;
         if (p > 1) return;
-        c.strokeStyle = 'rgba(255,255,255,' + (1 - p).toFixed(2) + ')';
-        c.lineWidth = 3;
+        c.strokeStyle = 'rgba(58,214,197,' + (1 - p).toFixed(2) + ')';
+        c.lineWidth = 2;
         var e = 4 + p * 16;
         c.strokeRect(f.x - e, y - C.BLOCK_H - e, f.w + e * 2, C.BLOCK_H + e * 2);
       } else if (f.kind === 'text') {
         var a = Math.max(0, 1 - f.t / 1.1);
-        c.font = '900 22px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 5; c.strokeStyle = 'rgba(20,20,40,' + a.toFixed(2) + ')';
-        c.fillStyle = 'rgba(255,240,150,' + a.toFixed(2) + ')';
+        c.font = '800 20px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,' + (a * 0.6).toFixed(2) + ')';
+        c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')';
         var ty = y - C.BLOCK_H - 22 - f.t * 30;
         c.strokeText(f.text, W / 2, ty); c.fillText(f.text, W / 2, ty);
       }
     });
+  }
+
+  function drawBase(c, b, y) {
+    var h = C.BLOCK_H, dx = C.DEPTH_X, dy = C.DEPTH_Y;
+    c.fillStyle = '#3a414b';
+    c.beginPath(); c.moveTo(b.x, y - h); c.lineTo(b.x + dx, y - h - dy); c.lineTo(b.x + b.w + dx, y - h - dy); c.lineTo(b.x + b.w, y - h); c.closePath(); c.fill();
+    c.fillStyle = '#15191e';
+    c.beginPath(); c.moveTo(b.x + b.w, y - h); c.lineTo(b.x + b.w + dx, y - h - dy); c.lineTo(b.x + b.w + dx, y - dy); c.lineTo(b.x + b.w, y); c.closePath(); c.fill();
+    c.fillStyle = '#262c34'; c.fillRect(b.x, y - h, b.w, h);
   }
 
   /* ---------- 入力 ---------- */
@@ -456,10 +525,10 @@
     c.setTransform(sx, 0, 0, sc, ox, 0);
     var Hh = h / sc;
     var gy = Hh - C.BLOCK_H * 0.4;
-    c.fillStyle = '#3a7d44'; c.fillRect(-ox / sx, gy, w / sx, Hh);
+    c.fillStyle = '#06080b'; c.fillRect(-ox / sx, gy, w / sx, Hh);
     for (var j = 0; j < n; j++) {
       var b = blocks[j], y = gy - j * C.BLOCK_H;
-      if (j === 0) { c.fillStyle = '#5b4636'; c.fillRect(b.x, y - C.BLOCK_H, b.w, C.BLOCK_H); continue; }
+      if (j === 0) { drawBase(c, b, y); continue; }
       drawBlock(c, b.x, y, b.w, j, b.perfect && sc > 0.6, false);
     }
     if (best > 0) {
@@ -469,11 +538,11 @@
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.font = '800 ' + Math.round(w / 18) + 'px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
-    var label = (n - 1) + 'だん・' + ((n - 1) * C.METERS_PER_FLOOR) + 'm';
-    c.lineWidth = 4; c.strokeStyle = 'rgba(20,20,40,.8)'; c.strokeText(label, 10, 10);
+    var label = (n - 1) + '段・' + ((n - 1) * C.METERS_PER_FLOOR) + 'm';
+    c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,.7)'; c.strokeText(label, 10, 10);
     c.fillStyle = '#fff'; c.fillText(label, 10, 10);
     c.font = '700 ' + Math.round(w / 26) + 'px sans-serif'; c.textAlign = 'right'; c.textBaseline = 'bottom';
-    c.strokeText('ちょいあそび 積み上げタワー', w - 8, h - 6); c.fillText('ちょいあそび 積み上げタワー', w - 8, h - 6);
+    c.strokeText('TOWER STACK', w - 8, h - 6); c.fillText('TOWER STACK', w - 8, h - 6);
     return out;
   }
 
@@ -484,22 +553,29 @@
     cancelAnimationFrame(raf);
     var f = floors(), cmpH = compare(f);
     var blocks = S.blocks.slice();
-    var rec = { score: f, combo: S.maxCombo, perfect: S.perfects, m: cmpH.m };
+    var rate = f ? Math.round(S.perfects / f * 100) : 0;
+    var grade = gradeOf(f, S.mode);
+    var rec = { score: f, combo: S.maxCombo, perfect: S.perfects, m: cmpH.m, rate: rate, mode: S.mode, grade: grade };
     if (silent !== true) HM.sound.play('end');
-    var heightLine = cmpH.passed ? cmpH.passed.e + ' ' + msLabel(cmpH.passed) + ' こえ！' : '';
-    var nextLine = cmpH.next ? 'つぎは ' + msLabel(cmpH.next) + '：あと ' + (cmpH.next.m - cmpH.m + 1) + 'm' : 'いちばん 高い たてものも こえた！';
-    var extra = '<div class="panel tower-whole"><h3>できた タワー</h3><div class="whole-box"><img id="whole-img" alt="できた タワーの 全体図"></div>' +
-      '<p class="height-cmp" id="height-cmp">' + HM.esc(heightLine || 'たかさ ' + cmpH.m + 'm') + '<br><small>' + HM.esc(nextLine) + '</small></p>' +
-      '<a class="btn small" id="save-png" download="tower.png">画像を ほぞん</a></div>';
-    var share = ['🏗️ ' + f + 'だん（' + cmpH.m + 'm）'];
-    if (cmpH.passed) share.push(cmpH.passed.e + ' ' + cmpH.passed.name + '（約' + cmpH.passed.m + 'm）こえ！');
-    if (f >= C.SPACE_FLOOR) share.push('🚀 うちゅうまで とどいた');
-    if (S.maxCombo >= 2) share.push('★ パーフェクト ' + S.maxCombo + 'れんぞく');
+    HM.store.addStat('tower', 'floors', f);
+    HM.store.addStat('tower', 'perfects', S.perfects);
+    HM.store.maxStat('tower', 'maxCombo', S.maxCombo);
+    if (f >= 20) HM.store.maxStat('tower', 'bestRate', rate);
+    HM.store.maxStat('tower', 'bestGrade', 5 - 'SABCD'.indexOf(grade));
+    var heightLine = cmpH.passed ? msLabel(cmpH.passed) + ' 超え' : '';
+    var nextLine = cmpH.next ? '次は ' + msLabel(cmpH.next) + '：あと ' + (cmpH.next.m - cmpH.m + 1) + 'm' : '比較対象の建物をすべて超えた';
+    var extra = '<div class="panel tower-whole"><h3>完成したタワー</h3><div class="whole-box"><img id="whole-img" alt="完成したタワーの全体図"></div>' +
+      '<p class="height-cmp" id="height-cmp">' + HM.esc(heightLine || '高さ ' + cmpH.m + 'm') + '<br><small>' + HM.esc(nextLine) + '</small></p>' +
+      '<a class="btn small" id="save-png" download="tower.png">画像を保存</a></div>';
+    var share = [f + '段（' + cmpH.m + 'm）・ランク ' + grade + '・精度 ' + rate + '%'];
+    if (cmpH.passed) share.push(cmpH.passed.name + '（約' + cmpH.passed.m + 'm）超え');
+    if (S.maxCombo >= 2) share.push('最高 ' + S.maxCombo + '連続パーフェクト');
     G.finish({
       rec: rec, silent: silent === true,
-      subHTML: '<div class="sub-m">' + cmpH.m + 'm</div>',
+      mode: S.mode,
+      subHTML: '<div class="sub-m">' + cmpH.m + 'm</div><div class="grade" id="res-grade"><span>RANK</span><b>' + grade + '</b></div>',
       extraHTML: extra,
-      stats: [[S.perfects + '<small>回</small>', 'パーフェクト', 'res-perfect'], [S.maxCombo + '<small>れん</small>', '★れんぞく', 'res-combo'], [speedLabel(f), 'さいごの 速さ', 'res-speed']],
+      stats: [[S.perfects + '<small>回</small>', 'パーフェクト', 'res-perfect'], [S.maxCombo + '<small>連</small>', '最高連続', 'res-combo'], [rate + '<small>%</small>', '精度', 'res-rate'], [speedLabel(f), '最終速度', 'res-speed']],
       shareLines: share,
       afterShow: function () {
         var cnv = renderWhole(blocks, bestAtStart, 600, 760);
@@ -508,13 +584,13 @@
         $('#whole-img').src = url;
         var a = $('#save-png');
         a.href = url;
-        a.setAttribute('download', 'tower-' + HM.today() + '-' + f + 'dan.png');
+        a.setAttribute('download', 'tower-' + HM.today() + '-' + f + 'f.png');
         a.addEventListener('click', function () { HM.sound.play('tap'); });
       }
     });
   }
   function speedLabel(f) {
-    var lv = Math.round((speedFor(f) - C.SPEED0) / (C.SPEED_MAX - C.SPEED0) * 9) + 1;
+    var lv = Math.round((Math.min(C.SPEED_MAX * 1.25, speedFor(f)) - C.SPEED0) / (C.SPEED_MAX - C.SPEED0) * 9) + 1;
     return 'Lv.' + lv;
   }
 
@@ -525,15 +601,15 @@
       '<div class="tb b1" id="tb1" style="left:70px;width:140px;bottom:30px"></div>' +
       '<div class="tb mv" id="tbm" style="left:0;width:140px;bottom:60px"></div>' +
       '<div class="tb cut" id="tbc" hidden></div>' +
-      '<div class="tut-pf" id="tut-pf" hidden>★ パーフェクト！</div></div>';
+      '<div class="tut-pf" id="tut-pf" hidden>PERFECT</div></div>';
     var hand = G2.tutHand();
     var mv = $('#tbm');
-    G2.tutCap('ブロックが <em>左右に うごく</em> よ');
+    G2.tutCap('ブロックが<em>左右に往復</em>する');
     mv.style.transition = 'left .9s linear';
     G2.tutAt(100, function () { mv.style.left = '140px'; });
     G2.tutAt(1000, function () { mv.style.left = '20px'; });
     G2.tutAt(1900, function () {
-      G2.tutCap('<em>タップ</em>で とめる。はみ出した ところは けずれて おちる');
+      G2.tutCap('<em>タップ</em>で止める。はみ出した部分は削れて落ちる');
       mv.style.left = '100px';
       G2.moveHand(hand, 160, 40);
     });
@@ -548,7 +624,7 @@
       setTimeout(function () { cut.style.transform = 'translate(20px,120px) rotate(40deg)'; cut.style.opacity = '0'; }, 30);
     });
     G2.tutAt(4000, function () {
-      G2.tutCap('<em>ぴったり</em> だと パーフェクト！ 3回 つづくと 幅が すこし もどる');
+      G2.tutCap('<em>ぴったり</em>ならパーフェクト。3連続で幅が少し回復（ハードは4連続）');
       var b2 = document.createElement('div');
       b2.className = 'tb mv'; b2.style.cssText = 'left:10px;width:110px;bottom:90px;transition:left .8s linear';
       $('#tut-tower').appendChild(b2);
@@ -556,12 +632,12 @@
       G2.tutAt(900, function () {
         G2.tap(hand);
         HM.sound.play('perfect', 1);
-        b2.textContent = '★';
+        b2.textContent = '◆';
         $('#tut-pf').hidden = false;
       });
     });
     G2.tutAt(6000, function () {
-      G2.tutCap('ずれて 重ならなかったら おしまい。<em>なんだん</em> つめるかな？');
+      G2.tutCap('重ならなければ終了。<em>段数・精度・連続</em>で自己ベストを狙う');
       G2.tutDone();
     });
   }
