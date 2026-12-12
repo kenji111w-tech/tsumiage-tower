@@ -20,9 +20,10 @@
     WOBBLE_MIN: 0.7, WOBBLE_MAX: 1.45,
     METERS_PER_FLOOR: 3, // 1だん＝3m
     SKY: [               // 背景：だん数 → 空の色（上・下）
-      { f: 0, top: [104, 176, 240], bot: [206, 234, 255] },   // 空
-      { f: 25, top: [240, 128, 96], bot: [255, 210, 140] },   // 夕焼け
-      { f: 50, top: [26, 34, 82], bot: [80, 64, 124] },       // 夜
+      { f: 0, top: [96, 170, 238], bot: [206, 234, 255] },    // 空
+      { f: 14, top: [86, 160, 236], bot: [190, 226, 255] },   // 空（すこし こく）
+      { f: 30, top: [238, 120, 92], bot: [255, 206, 136] },   // 夕焼け
+      { f: 55, top: [26, 34, 82], bot: [80, 64, 124] },       // 夜
       { f: 80, top: [4, 4, 16], bot: [22, 18, 58] }           // 宇宙
     ],
     SPACE_FLOOR: 80,
@@ -30,7 +31,7 @@
       { m: 8, name: '2かいだての いえ', e: '🏠' },
       { m: 30, name: '10かいだての ビル', e: '🏢' },
       { m: 49, name: '奈良の大仏殿', e: '🏛️' },
-      { m: 93, name: '自由の女神（台座ふくむ）', e: '🗽' },
+      { m: 93, name: '自由の女神', e: '🗽' },
       { m: 139, name: 'クフ王の ピラミッド', e: '🔺' },
       { m: 300, name: 'あべのハルカス', e: '🏙️' },
       { m: 333, name: '東京タワー', e: '🗼' },
@@ -289,13 +290,13 @@
   }
 
   function drawSky(c, W, H, camFloor, viewFloors, starSeed) {
-    var top = skyAt(camFloor + viewFloors), bot = skyAt(camFloor);
+    var top = skyAt(camFloor + viewFloors * 0.4), bot = skyAt(camFloor);
     var g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, rgb(top.top));
     g.addColorStop(1, rgb(bot.bot));
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // 星（夜から）
-    var starA = Math.max(0, Math.min(1, (camFloor - 38) / 30));
+    var starA = Math.max(0, Math.min(1, (camFloor - 42) / 30));
     if (starA > 0) {
       var r = HM.rng(starSeed || 7);
       c.fillStyle = 'rgba(255,250,220,' + starA.toFixed(2) + ')';
@@ -427,6 +428,7 @@
     var n = blocks.length;
     var worldH = Math.max(n + 3, 14) * C.BLOCK_H;
     var sc = Math.min(h / worldH, w / C.WORLD_W);
+    var sx = Math.min(w / C.WORLD_W, sc * 2.2); // 高いタワーは 横を すこし 太く えがく（細い線に ならないように）
     // 背景：高さに合わせた 空
     var g = c.createLinearGradient(0, 0, 0, h);
     var stops = 6;
@@ -437,17 +439,17 @@
     }
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     var topF = (h / sc) / C.BLOCK_H;
-    if (topF > 45) {
+    if (topF > 50) {
       var r = HM.rng(5);
       c.fillStyle = 'rgba(255,250,220,.9)';
-      var limit = h * Math.min(1, 1 - 45 / topF);
+      var limit = h * Math.min(1, 1 - 50 / topF);
       for (var i = 0; i < 60; i++) c.fillRect(r() * w, r() * limit, 1.6, 1.6);
     }
-    var ox = (w - C.WORLD_W * sc) / 2;
-    c.setTransform(sc, 0, 0, sc, ox, 0);
+    var ox = (w - C.WORLD_W * sx) / 2;
+    c.setTransform(sx, 0, 0, sc, ox, 0);
     var Hh = h / sc;
     var gy = Hh - C.BLOCK_H * 0.4;
-    c.fillStyle = '#3a7d44'; c.fillRect(-ox / sc, gy, w / sc, Hh);
+    c.fillStyle = '#3a7d44'; c.fillRect(-ox / sx, gy, w / sx, Hh);
     for (var j = 0; j < n; j++) {
       var b = blocks[j], y = gy - j * C.BLOCK_H;
       if (j === 0) { c.fillStyle = '#5b4636'; c.fillRect(b.x, y - C.BLOCK_H, b.w, C.BLOCK_H); continue; }
@@ -455,8 +457,8 @@
     }
     if (best > 0) {
       var by = gy - (best + 1) * C.BLOCK_H;
-      c.strokeStyle = '#fff'; c.lineWidth = 2 / sc; c.setLineDash([8 / sc, 6 / sc]);
-      c.beginPath(); c.moveTo(-ox / sc, by); c.lineTo(w / sc, by); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#fff'; c.lineWidth = 2 / sc; c.setLineDash([8 / sx, 6 / sx]);
+      c.beginPath(); c.moveTo(-ox / sx, by); c.lineTo(w / sx, by); c.stroke(); c.setLineDash([]);
     }
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.font = '800 ' + Math.round(w / 18) + 'px sans-serif'; c.textAlign = 'left'; c.textBaseline = 'top';
@@ -575,7 +577,7 @@
     compare: compare,
     skyAt: skyAt,
     jumpCam: function () { if (S) S.cam = Math.max(0, (S.blocks.length + 1) * C.BLOCK_H - viewH * 0.62); },
-    freeze: function (on) { if (S) { if (on) { S.alive = false; cancelAnimationFrame(raf); draw(); } else { S.alive = true; lastT = performance.now(); raf = requestAnimationFrame(loop); } } }
+    freeze: function (on) { if (S) { if (on) { S.alive = false; S.fx = S.fx.filter(function (f) { return f.kind === 'text'; }); cancelAnimationFrame(raf); draw(); } else { S.alive = true; lastT = performance.now(); raf = requestAnimationFrame(loop); } } }
   };
 
   G.firstTutorial();
