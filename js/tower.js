@@ -60,6 +60,9 @@
     modes: [{ id: 'normal', label: 'ノーマル' }, { id: 'hard', label: 'ハード' }],
     mode: curMode,
     catch: 'タイミングを見切り、ずれなく積み上げる',
+    kyuTut: 'タップで止めて、ずれを小さく。焦らずにどうぞ',
+    kyuResult: 'おつかれさまでした。いい積み上がりです',
+    kyuBest: '自己ベスト更新。見事な手さばきです',
     hero: heroSVG(),
     readyExtra: '<div class="seg" id="mode-seg" role="group" aria-label="モード"><button class="seg-btn" data-mode="normal">ノーマル<small>標準</small></button><button class="seg-btn" data-mode="hard">ハード<small>高速・判定±2.5</small></button></div>',
     onPaintReady: function () {
