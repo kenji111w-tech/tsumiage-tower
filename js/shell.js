@@ -209,8 +209,8 @@
       resAt = Date.now();
       HM.bindShare(shareText);
       var cardInfo = {
-        game: cfg.title, mode: D ? '今日の1回' : multi ? modeLabel(MODE) : '', date: D ? D.date : (KD ? KD.jstDate() : HM.today()),
-        score: G.fmt(r.rec.score), unit: cfg.unit, lines: r.cardLines || r.shareLines || [], lineMax: r.lineMax, rank: r.cardRank || null,
+        game: cfg.title, mode: D ? '今日の1回' : multi ? modeLabel(MODE) : '', date: D ? D.date : HM.today(),
+        score: r.cardScore != null ? r.cardScore : G.fmt(r.rec.score), unit: r.cardUnit != null ? r.cardUnit : cfg.unit, lines: r.cardLines || r.shareLines || [], lineMax: r.lineMax, rank: r.cardRank || null,
         stars: r.cardStars, starMax: r.cardStarMax, newBest: !!(cmp.isBest && !cmp.firstTime), art: r.cardArt,
         theme: cfg.cardTheme || (document.documentElement.getAttribute('data-kyu-theme') === 'dark' ? { bg: '#15171C', line: '#1E2128', ink: '#EDEEF0', sub: '#979DA9', panel: '#1C1F26' } : null)
       };
