@@ -73,6 +73,7 @@
     tutorial: tutorial,
     onTutorialStop: function () { },
     onStart: start,
+    daily: { key: 'tsumiage-tower.daily', seed: 'tsumiage-tower' },
     badgeOK: function (id, rec, plays) {
       switch (id) {
         case 't10': return rec.score >= 10;
@@ -151,7 +152,8 @@
 
   function start() {
     setParams();
-    var mode = curMode();
+    var mode = G.daily ? 'normal' : curMode(); // 今日の1回は ノーマルの ルール（ゆらぎの 乱数だけ 日付で 決まる）
+    if (G.daily) P = C;
     bestAtStart = HM.store.modeStats('tower', mode).best || 0;
     S = { mode: mode,
       blocks: [{ x: (C.WORLD_W - C.BASE_W) / 2, w: C.BASE_W, perfect: false }], // [0]=土台
@@ -287,8 +289,8 @@
       if ((m.x > maxX && m.dir > 0) || (m.x < minX && m.dir < 0)) {
         m.dir *= -1;
         m.x = Math.max(minX, Math.min(maxX, m.x));
-        if (floors() >= P.WOBBLE_FROM && Math.random() < C.WOBBLE_CHANCE) {
-          m.mul = C.WOBBLE_MIN + Math.random() * (C.WOBBLE_MAX - C.WOBBLE_MIN);
+        if (floors() >= P.WOBBLE_FROM && G.rand() < C.WOBBLE_CHANCE) {
+          m.mul = C.WOBBLE_MIN + G.rand() * (C.WOBBLE_MAX - C.WOBBLE_MIN);
         }
       }
     } else S.overT += dt;
@@ -580,6 +582,9 @@
       extraHTML: extra,
       stats: [[S.perfects + '<small>回</small>', 'パーフェクト', 'res-perfect'], [S.maxCombo + '<small>連</small>', '最高連続', 'res-combo'], [rate + '<small>%</small>', '精度', 'res-rate'], [speedLabel(f), '最終速度', 'res-speed']],
       shareLines: share,
+      cardRank: [grade, 'ランク'], lineMax: 380,
+      cardLines: share.concat(['パーフェクト ' + S.perfects + '回・精度 ' + rate + '%']),
+      cardArt: function (g, W, H) { var t = renderWhole(blocks, 0, 250, 330); g.drawImage(t, W - 290, H - 520); },
       afterShow: function () {
         var cnv = renderWhole(blocks, bestAtStart, 600, 760);
         var url = '';
@@ -647,7 +652,7 @@
 
   /* ---------- テスト用の窓口（遊びには使わない） ---------- */
   window.__tower = {
-    C: C,
+    C: C, G: G,
     state: function () {
       if (!S) return null;
       var top = S.blocks[S.blocks.length - 1];
