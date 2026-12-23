@@ -1,4 +1,5 @@
-/* 効果音とBGM（Web Audio で合成。音声ファイルなし） */
+/* 効果音とBGM（効果音は Web Audio で合成。曲は audio/play.m4a「夜の 積み木」＝ローファイ・kyu-music.js。読めないときだけ 前の 合成の ループ）
+   設定書 v1（大人の 家族）の 4つの 家族：①UI tap/tick/go/place/cut ②よい perfect/grow/milestone ③こまる crash ④大きな ほめ best/end（鳴る 間 曲を 小さく） */
 (function () {
   'use strict';
   var HM = (window.HM = window.HM || {});
@@ -21,12 +22,14 @@
     return ctx;
   }
   // iOS はユーザー操作の中で resume が必要
+  // iOS で 電話・アラームなどで 止まった（interrupted）ときも 次の タップで 戻す。消音スイッチでも 鳴るよう playback に
   function unlock() {
     var c = ensure();
-    if (c && c.state === 'suspended') { try { c.resume(); } catch (e) { /* noop */ } }
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* noop */ }
+    if (c && c.state !== 'running' && !document.hidden) { try { c.resume(); } catch (e) { /* noop */ } }
   }
   ['pointerdown', 'touchend', 'keydown'].forEach(function (ev) {
-    window.addEventListener(ev, unlock, { passive: true });
+    window.addEventListener(ev, unlock, { capture: true, passive: true });
   });
 
   function seOn() { return HM.store ? HM.store.settings().se : true; }
@@ -69,31 +72,35 @@
     tick: function (t) { tone(880, t, 0.08, 'sine', 0.12); },
     go: function (t) { tone(1320, t, 0.2, 'sine', 0.16); },
     /* ① タワー */
-    place: function (t) { // ずれて置いた：コトン
-      tone(240, t, 0.09, 'triangle', 0.22, null, 150);
-      noise(t, 0.06, 0.12, 900, 2);
+    place: function (t) { // ①ずれて置いた：コトン（木の 箱）
+      tone(220, t, 0.11, 'triangle', 0.2, null, 140);
+      tone(660, t, 0.04, 'sine', 0.04);
+      noise(t, 0.05, 0.09, 1100, 2.5);
     },
     perfect: function (t, n) { // パーフェクト：続くほど音が上がる
       var k = SCALE[Math.min(Math.max((n || 1) - 1, 0), SCALE.length - 1)];
       var f = semi(523.25, k);
-      tone(f, t, 0.22, 'triangle', 0.2);
-      tone(f * 2, t + 0.01, 0.16, 'sine', 0.07);
-      tone(f * 1.5, t + 0.07, 0.2, 'sine', 0.06);
+      tone(f, t, 0.26, 'triangle', 0.17);                       // ②ぴたっ：ローズの ような 和音（続くほど 上がる）
+      tone(f * 2.0, t + 0.01, 0.18, 'sine', 0.05);
+      tone(f * 1.5, t + 0.06, 0.3, 'sine', 0.06);
+      tone(f * 2.52, t + 0.1, 0.34, 'sine', 0.03);
     },
     grow: function (t) { // 幅が回復
       [0, 4, 7, 12].forEach(function (k, i) { tone(semi(784, k), t + i * 0.06, 0.16, 'sine', 0.1); });
     },
-    cut: function (t) { noise(t, 0.12, 0.1, 2400, 0.8); },
-    crash: function (t) {
-      tone(140, t, 0.4, 'sine', 0.3, null, 50);
-      noise(t, 0.35, 0.2, 400, 0.7);
+    cut: function (t) { noise(t, 0.1, 0.07, 2000, 1.2); tone(330, t, 0.06, 'sine', 0.03, null, 260); },   // ①けずれる
+    crash: function (t) { // ③くずれる：低い 1音＋ノイズ
+      tone(130, t, 0.45, 'triangle', 0.24, null, 55);
+      noise(t, 0.4, 0.16, 380, 0.8);
+      noise(t + 0.12, 0.25, 0.05, 1600, 1);
     },
     milestone: function (t) {
       [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.08, 0.22, 'triangle', 0.1); });
     },
-    best: function (t) {
-      [784, 988, 1175, 1568].forEach(function (f, i) { tone(f, t + i * 0.07, 0.25, 'triangle', 0.11); });
-      tone(392, t, 0.5, 'sine', 0.08);
+    best: function (t) { // ④自己ベスト：Cmaj9 を 上へ（1.2 秒）
+      duck(1.6);
+      [523, 659, 784, 988, 1175].forEach(function (f, i) { tone(f, t + i * 0.08, 0.4, 'triangle', 0.09); tone(f * 2, t + i * 0.08, 0.16, 'sine', 0.02); });
+      tone(262, t, 0.9, 'sine', 0.08);
     },
     /* ② ショップ */
     item: function (t, n) { // 袋に入れる：ポン（ガサッ）
@@ -119,7 +126,8 @@
     leave: function (t) { tone(440, t, 0.3, 'triangle', 0.1, null, 220); },
     door: function (t) { tone(1319, t, 0.12, 'sine', 0.09); tone(1047, t + 0.1, 0.18, 'sine', 0.09); },
     /* 共通 */
-    end: function (t) {
+    end: function (t) { // ④おしまい
+      duck(1.4);
       [523, 659, 784, 1047].forEach(function (f, i) { tone(f, t + i * 0.09, 0.3, 'triangle', 0.12); });
     },
     badge: function (t) {
@@ -147,7 +155,16 @@
     }
   };
 
+  /* 曲（設定書 v1・大人）：遊んでいる 間＝「夜の 積み木」（ローファイ・60 秒の 切れ目なし ループ。tools/music/polish4_tracks.py の tower） */
+  var MUS = window.KyuMusic ? window.KyuMusic.create({ tracks: { play: { url: 'audio/play.m4a', len: 60 } }, vol: 0.15, ctx: ensure }) : null;
+  var musWant = null;
+  function musFailed(name) { return !MUS || MUS.info().failed.indexOf(name) >= 0; }
+  function musApply() { if (!MUS) return; MUS.setEnabled(bgmOn()); MUS.setTrack(musWant); }
+  var duckT = 0;
+  function duck(sec) { if (!MUS) return; MUS.duck(true); clearTimeout(duckT); duckT = setTimeout(function () { MUS.duck(false); }, sec * 1000); }
+
   HM.sound = {
+    music: function () { return MUS ? MUS.info() : null; },
     play: function (name, arg) {
       if (!seOn()) return;
       var c = ensure();
@@ -156,7 +173,8 @@
     },
     bgmStart: function () {
       bgmWanted = true;
-      if (!bgmOn()) return;
+      musWant = 'play'; musApply();
+      if (!bgmOn() || !musFailed('play')) return;   // 曲が 読めないときだけ 今までの 合成の ループ
       var c = ensure();
       if (!c || bgmTimer) return;
       bgmStep = 0;
@@ -168,7 +186,8 @@
       schedule();
     },
     bgmStop: function (keepWanted) {
-      if (!keepWanted) bgmWanted = false;
+      if (!keepWanted) { bgmWanted = false; musWant = null; }
+      musApply();
       if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
       if (ctx && bgmGain) {
         bgmGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -178,10 +197,11 @@
     },
     // 設定を変えたとき鳴っている BGM に反映
     refresh: function () {
+      musApply();
       if (!bgmOn()) HM.sound.bgmStop(true);
-      else if (bgmWanted && !bgmTimer) HM.sound.bgmStart();
+      else if (bgmWanted && !bgmTimer && musFailed('play')) HM.sound.bgmStart();
     },
-    isBgmPlaying: function () { return !!bgmTimer; },
+    isBgmPlaying: function () { return !!bgmTimer || (bgmWanted && bgmOn() && !musFailed('play')); },
     /* opts: { bpm, chords:[[f,f,f]…], pattern:[…], vol } */
     setBgm: function (opts) {
       if (opts.bpm) STEP = 60 / opts.bpm / 2;
@@ -222,6 +242,6 @@
   document.addEventListener('visibilitychange', function () {
     if (!ctx) return;
     if (document.hidden) { try { ctx.suspend(); } catch (e) { /* noop */ } }
-    else { try { ctx.resume(); } catch (e) { /* noop */ } }
+    else if (ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* noop */ } }
   });
 })();

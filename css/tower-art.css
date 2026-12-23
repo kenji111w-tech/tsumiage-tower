@@ -1,0 +1,21 @@
+/* タワースタック 磨き（KYUPPO WORKS 設定書 v1・大人の 家族）
+   夜 #14121C〜#1F1B2E・金 #E9B949（ふちと 光）・青緑 #3FB8A8・生成り #F3EBDD。光は 金の ふちと やわらかい glow。見た目だけ */
+:root[data-kyu-theme="dark"] {
+  --kyu-bg: #14121C; --kyu-bg-2: #181522; --kyu-surface: #1F1B2E; --kyu-surface-2: #282339;
+  --kyu-line: #3A3350; --kyu-ink: #F3EBDD; --kyu-ink-2: #A9A0B6; --kyu-ledge: #0B0A10;
+  --gold: #E9B949; --adult-gold: #E9B949; --adult-wine: #A8324A;
+}
+:root[data-kyu-theme="dark"] body { background: radial-gradient(120% 60% at 50% 0%, #1F1B2E 0%, #14121C 70%) fixed; }
+:root[data-kyu-theme="dark"] .hero { border: 1px solid rgba(233, 185, 73, .38); box-shadow: 0 0 0 1px rgba(0, 0, 0, .4), 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(233, 185, 73, .18); }
+:root[data-kyu-theme="dark"] .title-logo small { color: var(--adult-gold); }
+:root[data-kyu-theme="dark"] .res-score { border-color: rgba(233, 185, 73, .42); box-shadow: 0 0 24px rgba(233, 185, 73, .1), inset 0 1px 0 rgba(233, 185, 73, .2); }
+:root[data-kyu-theme="dark"] .res-score .newbest { box-shadow: 0 0 16px rgba(233, 185, 73, .45); }
+:root[data-kyu-theme="dark"] .panel { border-color: #332D47; }
+.grade b { color: var(--adult-gold); text-shadow: 0 0 14px rgba(233, 185, 73, .35); }
+.t-score b { text-shadow: 0 2px 12px rgba(0, 0, 0, .5), 0 0 18px rgba(233, 185, 73, .25); }
+.t-side span:not(:empty) { background: rgba(20, 18, 28, .6); border-color: rgba(233, 185, 73, .22); }
+#t-combo:not(:empty) { box-shadow: 0 0 12px rgba(233, 185, 73, .45); }
+.t-banner { background: rgba(20, 18, 28, .86); border-color: rgba(233, 185, 73, .28); }
+.t-banner.best { box-shadow: 0 0 22px rgba(233, 185, 73, .35); }
+.seg-btn[aria-pressed="true"] { box-shadow: inset 0 -2px 0 var(--adult-gold); }
+.seg-btn[aria-pressed="true"]::before { color: var(--adult-gold); }
