@@ -68,6 +68,8 @@
       '<h2 id="settings-title">設定</h2>' +
       '<div class="setting-row"><span>効果音</span><button class="switch" data-setting="se" role="switch"></button></div>' +
       '<div class="setting-row"><span>BGM</span><button class="switch" data-setting="bgm" role="switch"></button></div>' +
+      '<label class="setting-row vol-row"><span>BGM の 音量</span><input type="range" min="0" max="100" step="10" data-vol="bgmVol" aria-label="BGM の 音量"></label>' +
+      '<label class="setting-row vol-row"><span>効果音の 音量</span><input type="range" min="0" max="100" step="10" data-vol="seVol" aria-label="効果音の 音量"></label>' +
       '<div class="setting-row"><span>色覚サポート<small class="setting-note">色に模様・文字を添える</small></span><button class="switch" data-setting="cvd" role="switch"></button></div>' +
       '<div class="setting-row"><span>振動<small class="setting-note">対応端末のみ</small></span><button class="switch" data-setting="vibe" role="switch"></button></div>' +
       (opts.extra || '') +
@@ -94,6 +96,14 @@
         HM.sound.refresh();
         HM.sound.play('tap');
       });
+    });
+    // 音量の つまみ（BGM・効果音。端末に 保存。ON/OFF は 上の スイッチ）
+    var vols = (root || document).querySelectorAll('[data-vol]');
+    vols.forEach(function (el) {
+      var k = el.getAttribute('data-vol'), s0 = HM.store.settings();
+      el.value = s0[k] == null ? 100 : s0[k];
+      el.addEventListener('input', function () { HM.store.setVolume(k, el.value); if (HM.sound.volumes) HM.sound.volumes(); });
+      el.addEventListener('change', function () { if (k === 'seVol') HM.sound.play('tap'); });
     });
     paint();
     return paint;

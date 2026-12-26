@@ -278,7 +278,7 @@ def test_settings_pwa(browser, base):
     for k in ("se", "bgm", "cvd", "vibe"):
         pg.click('[data-setting="%s"]' % k)
     s = stored(pg)["settings"]
-    check("設定を保存（効果音 OFF・BGM OFF・色 ON・振動 OFF）", s == {"se": False, "bgm": False, "cvd": True, "vibe": False}, s)
+    check("設定を保存（効果音 OFF・BGM OFF・色 ON・振動 OFF）", s == {"se": False, "bgm": False, "cvd": True, "vibe": False, "seVol": 100, "bgmVol": 100}, s)   # 音量（FM の BGM と 同時に 追加）は ふだん 100
     check("色の見分けサポート：html.cvd", pg.evaluate("document.documentElement.classList.contains('cvd')"))
     pg.click("#settings [data-close]")
     pg.evaluate("window.__vib=[]")

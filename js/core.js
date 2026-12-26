@@ -65,7 +65,7 @@
   function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
 
   function defaults() {
-    return { v: 2, from: '', settings: { se: true, bgm: true, cvd: false, vibe: true }, tutorial: {}, games: {}, stamps: {}, badges: {} };
+    return { v: 2, from: '', settings: { se: true, bgm: true, cvd: false, vibe: true, seVol: 100, bgmVol: 100 }, tutorial: {}, games: {}, stamps: {}, badges: {} };
   }
   function cleanRecord(r) {
     if (!isObj(r) || num(r.score) === null) return null;
@@ -115,6 +115,7 @@
       out.settings.bgm = d.settings.bgm !== false;
       out.settings.cvd = d.settings.cvd === true; // 色の見分けサポート（初期オフ）
       out.settings.vibe = d.settings.vibe !== false; // 振動（対応端末だけ）
+      ['seVol', 'bgmVol'].forEach(function (k) { var v = num(d.settings[k]); if (v !== null) out.settings[k] = Math.max(0, Math.min(100, Math.round(v))); });   // 音量（0〜100）
     }
     if (isObj(d.tutorial)) for (var t in d.tutorial) out.tutorial[t] = !!d.tutorial[t];
     if (isObj(d.games)) for (var id in d.games) out.games[id] = cleanGame(d.games[id]);
@@ -231,6 +232,7 @@
     available: function () { return lsOK; },
     settings: function () { return data.settings; },
     setSetting: function (k, v) { data.settings[k] = !!v; save(); },
+    setVolume: function (k, v) { if (k !== 'seVol' && k !== 'bgmVol') return; data.settings[k] = Math.max(0, Math.min(100, Math.round(+v || 0))); save(); },   // 音量（0〜100）
     tutorialSeen: function (id) { return !!data.tutorial[id]; },
     setTutorialSeen: function (id, v) { data.tutorial[id] = v !== false; save(); },
     resetTutorials: function () { data.tutorial = {}; save(); },

@@ -154,6 +154,9 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 }
 
 .setting-row > span { display: flex; flex-direction: column; }
+.vol-row { padding-top: 4px; padding-bottom: 4px; }
+.vol-row > span { flex: none; white-space: nowrap; }
+.vol-row > input[type=range] { flex: 1 1 auto; min-width: 0; height: 36px; accent-color: var(--accent); }
 .setting-note { font-size: 12px; font-weight: 500; color: var(--ink-2); }
 .rec-panel { margin-bottom: 10px; }
 .rec-panel h3 { font-size: 15px; color: var(--ink); }
